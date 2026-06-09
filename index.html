@@ -5,8 +5,31 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>World Important Dates Explorer</title>
     
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500&family=Source+Sans+3:wght@400;500;600;700&display=swap" rel="stylesheet">
+
     <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        display: ['"Cormorant Garamond"', 'Georgia', 'serif'],
+                        sans: ['"Source Sans 3"', 'system-ui', 'sans-serif'],
+                    },
+                    colors: {
+                        parchment: { DEFAULT: '#f5efe3', deep: '#e9dcc3', dark: '#ddd0b4' },
+                        ink: { DEFAULT: '#2c2416', muted: '#5c4f3d', light: '#8a7b68' },
+                        antiquity: { DEFAULT: '#8b6914', dark: '#6d5210', soft: '#f0e6c8' },
+                        china: { DEFAULT: '#8b3a3a' },
+                        world: { DEFAULT: '#3d5a6c' },
+                    }
+                }
+            }
+        };
+    </script>
     
     <!-- Leaflet CSS -->
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin=""/>
@@ -15,104 +38,352 @@
     <script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.4.1/papaparse.min.js"></script>
 
     <style>
-        /* Custom scrollbar for sidebar */
-        ::-webkit-scrollbar {
-            width: 8px;
+        :root {
+            --parchment: #f5efe3;
+            --parchment-deep: #e9dcc3;
+            --parchment-dark: #ddd0b4;
+            --ink: #2c2416;
+            --ink-muted: #5c4f3d;
+            --ink-light: #8a7b68;
+            --accent: #6b4f0a;
+            --accent-dark: #4a3606;
+            --accent-soft: rgba(107, 79, 10, 0.22);
+            --btn-surface: #fffdf8;
+            --border: #c9b896;
+            --border-light: #ddd0b4;
+            --china: #7a2e2e;
+            --china-soft: rgba(122, 46, 46, 0.18);
+            --world: #3d5a6c;
+            --world-soft: rgba(61, 90, 108, 0.12);
+            --shadow-warm: 0 4px 20px -4px rgba(44, 36, 22, 0.18);
         }
-        ::-webkit-scrollbar-track {
-            background: #f1f1f1; 
+
+        body {
+            background: var(--parchment);
+            color: var(--ink);
         }
-        ::-webkit-scrollbar-thumb {
-            background: #cbd5e1; 
-            border-radius: 4px;
+
+        ::-webkit-scrollbar { width: 8px; }
+        ::-webkit-scrollbar-track { background: var(--parchment-deep); }
+        ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: var(--ink-light); }
+
+        .theme-panel {
+            background: var(--parchment);
+            border-color: var(--border);
         }
-        ::-webkit-scrollbar-thumb:hover {
-            background: #94a3b8; 
+        .theme-panel-header {
+            background: linear-gradient(180deg, var(--parchment-dark) 0%, var(--parchment-deep) 100%);
+            border-color: var(--border);
         }
-        /* Map container */
-        #map {
-            z-index: 1;
+        .theme-control-label {
+            color: var(--ink-muted);
         }
-        /* Animated flowing dashes on route arcs */
-        @keyframes dashFlow {
-            to { stroke-dashoffset: -34; }
+        .theme-dropdown-btn {
+            background: var(--btn-surface);
+            border: 1.5px solid #a08860;
+            color: var(--ink);
+            font-weight: 600;
+            border-radius: 0.5rem;
+            box-shadow: 0 1px 4px rgba(44, 36, 22, 0.12);
+            transition: border-color 0.15s, box-shadow 0.15s, background 0.15s;
         }
+        .theme-dropdown-btn:hover:not(:disabled) {
+            background: #fff;
+            border-color: var(--accent-dark);
+            box-shadow: 0 2px 10px rgba(44, 36, 22, 0.18);
+        }
+        .theme-dropdown-menu {
+            background: var(--parchment);
+            border: 1px solid var(--border);
+            border-radius: 0.75rem;
+            box-shadow: var(--shadow-warm);
+        }
+        .theme-menu-item {
+            color: var(--ink-muted);
+            transition: background 0.12s, color 0.12s;
+        }
+        .theme-menu-item:hover {
+            background: var(--accent-soft);
+            color: var(--accent-dark);
+        }
+        .theme-menu-item.is-active {
+            background: rgba(107, 79, 10, 0.28);
+            color: var(--accent-dark);
+            font-weight: 700;
+        }
+        .theme-badge {
+            background: var(--accent-dark);
+            color: #fff;
+            border: 1px solid rgba(44, 36, 22, 0.2);
+        }
+        .theme-divider {
+            border-color: var(--border);
+        }
+        .theme-toggle-track {
+            background: #b8a88a;
+            border: 1px solid #8a7b68;
+        }
+        #map .leaflet-tile-pane {
+            filter: sepia(0.14) saturate(0.88) brightness(1.02);
+        }
+        .theme-year-input {
+            color: var(--ink);
+            border-bottom-color: var(--border);
+        }
+        .theme-year-input:hover:not(:disabled) { border-bottom-color: var(--ink-light); }
+        .theme-year-input:focus { border-bottom-color: var(--accent); outline: none; }
+
+        #playBtn {
+            background: var(--accent-dark);
+            border: 2px solid rgba(44, 36, 22, 0.25);
+            box-shadow: 0 3px 10px rgba(44, 36, 22, 0.35);
+        }
+        #playBtn:hover:not(:disabled) { background: #3d2e08; }
+        #playBtn.is-playing { background: var(--china); border-color: rgba(44, 36, 22, 0.3); box-shadow: 0 3px 10px rgba(122, 46, 46, 0.45); }
+        #playBtn.is-playing:hover:not(:disabled) { background: #5c2222; }
+
+        #map { z-index: 1; }
+
+        @keyframes dashFlow { to { stroke-dashoffset: -34; } }
         .leaflet-overlay-pane svg path.animated-route {
             animation: dashFlow 1.2s linear infinite;
         }
         .leaflet-popup-content-wrapper {
             border-radius: 0.5rem;
+            border: 1px solid var(--border);
+            background: var(--parchment);
+            color: var(--ink);
         }
-        
-        /* Custom range slider for the dual-track timeline */
+        .leaflet-popup-tip { background: var(--parchment); }
+
         .custom-range {
             -webkit-appearance: none;
             appearance: none;
             background: transparent;
         }
-        .custom-range:focus {
-            outline: none;
-        }
+        .custom-range:focus { outline: none; }
         .custom-range::-webkit-slider-thumb {
             -webkit-appearance: none;
-            height: 60px; /* Spans both tracks */
-            width: 4px;
-            background: #3b82f6; /* blue-500 */
+            height: 92px;
+            width: 5px;
+            background: var(--accent);
             border-radius: 2px;
             cursor: pointer;
-            border: 1px solid white;
-            box-shadow: 0 0 4px rgba(0,0,0,0.5);
+            border: 1px solid var(--parchment);
+            box-shadow: 0 0 6px rgba(44, 36, 22, 0.35);
         }
         .custom-range::-moz-range-thumb {
-            height: 60px;
-            width: 4px;
-            background: #3b82f6;
+            height: 92px;
+            width: 5px;
+            background: var(--accent);
             border-radius: 2px;
             cursor: pointer;
-            border: 1px solid white;
-            box-shadow: 0 0 4px rgba(0,0,0,0.5);
+            border: 1px solid var(--parchment);
+            box-shadow: 0 0 6px rgba(44, 36, 22, 0.35);
+        }
+
+        .timeline-track {
+            height: 36px;
+            background: rgba(255, 252, 245, 0.88);
+            border-color: var(--border);
+        }
+        .timeline-tracks-wrap { height: 84px; left: 0; right: 0; }
+        #timelineFooter {
+            position: relative;
+            overflow: hidden;
+            border-color: var(--border);
+        }
+        #timelineFooterBg {
+            position: absolute;
+            inset: 0;
+            z-index: 0;
+            pointer-events: none;
+            background-color: var(--parchment-deep);
+            background-image: url('timeline-bg.png');
+            background-repeat: no-repeat;
+            background-position: center bottom;
+            background-size: cover;
+        }
+        #timelineFooterBg::after {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(
+                to bottom,
+                rgba(245, 239, 227, 0.82) 0%,
+                rgba(245, 239, 227, 0.62) 38%,
+                rgba(245, 239, 227, 0.38) 68%,
+                rgba(245, 239, 227, 0.22) 100%
+            );
+        }
+        #timelineFooterContent {
+            position: relative;
+            z-index: 1;
+        }
+        #timelineFooterContent .theme-control-label {
+            color: var(--ink);
+            font-size: 0.9375rem;
+            font-weight: 600;
+            text-shadow: 0 0 10px rgba(245, 239, 227, 0.95), 0 1px 2px rgba(245, 239, 227, 0.85);
+        }
+        #timelineFooterContent .footer-toggle-text {
+            color: var(--ink);
+            font-size: 0.9375rem;
+            font-weight: 700;
+            text-shadow: 0 0 10px rgba(245, 239, 227, 0.95), 0 1px 2px rgba(245, 239, 227, 0.85);
+        }
+        #timelineFooterContent .footer-year-bound {
+            color: var(--ink);
+            font-weight: 700;
+            font-size: 0.875rem;
+            text-shadow: 0 0 8px rgba(245, 239, 227, 0.95);
+        }
+        #timelineFooterContent .footer-axis-tick {
+            color: var(--ink);
+            font-size: 0.8125rem;
+            font-weight: 700;
+            text-shadow: 0 0 8px rgba(245, 239, 227, 0.95);
+        }
+        #timelineFooterContent .theme-dropdown-btn {
+            font-weight: 700;
+            color: var(--ink);
+            background: rgba(255, 253, 248, 0.95);
+            border-color: #8a7350;
+        }
+        #timelineFooterContent .timeline-hint {
+            color: var(--ink-muted);
+            font-size: 0.6875rem;
+            font-weight: 700;
+            text-shadow: 0 0 8px rgba(245, 239, 227, 0.95);
+        }
+        .timeline-track-label {
+            color: var(--ink);
+            background: rgba(245, 239, 227, 0.92);
+            font-weight: 700;
+        }
+        #windowBracket {
+            border-left: 2px solid rgba(139, 105, 20, 0.7);
+            border-right: 2px solid rgba(139, 105, 20, 0.7);
+            background: rgba(139, 105, 20, 0.08);
+        }
+
+        #eventsListWrap {
+            position: relative;
+            flex: 1;
+            min-height: 0;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+        }
+        #eventsListBg {
+            position: absolute;
+            inset: 0;
+            z-index: 0;
+            pointer-events: none;
+            background-color: var(--parchment-deep);
+            background-image: url('events-list-bg.png');
+            background-repeat: no-repeat;
+            background-position: center center;
+            background-size: cover;
+            transform: scale(1.22);
+            transform-origin: center center;
+        }
+        #eventsListBg::after {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background: rgba(245, 239, 227, 0.28);
+        }
+        #eventsList {
+            position: relative;
+            z-index: 1;
+            flex: 1;
+            min-height: 0;
+            overflow-y: auto;
+            background: transparent;
+        }
+        .event-list-card {
+            background: rgba(255, 252, 245, 0.82);
+            border-color: var(--border-light);
+            backdrop-filter: blur(2px);
+        }
+        .event-list-card:hover {
+            border-color: var(--border);
+            box-shadow: 0 4px 14px rgba(44, 36, 22, 0.1);
+        }
+        .event-year-badge {
+            background: var(--parchment-dark);
+            color: var(--ink-muted);
+        }
+        .theme-link-btn {
+            background: var(--accent-dark);
+            color: #fff;
+            border: 1px solid rgba(44, 36, 22, 0.2);
+            box-shadow: 0 2px 8px rgba(44, 36, 22, 0.2);
+        }
+        .theme-link-btn:hover { background: #3d2e08; }
+        .theme-accent-text { color: var(--accent-dark); }
+        .parallel-china-header {
+            background: var(--china-soft);
+            color: var(--china);
+            border-color: rgba(139, 58, 58, 0.25);
+        }
+        .parallel-world-header {
+            background: var(--world-soft);
+            color: var(--world);
+        }
+        .parallel-china-cell { background: var(--china-soft); }
+        .parallel-world-cell { background: var(--world-soft); }
+        .parallel-card {
+            background: rgba(255, 252, 245, 0.9);
+            border-color: var(--border-light);
+        }
+        #loadingOverlay {
+            background: rgba(245, 239, 227, 0.88);
+        }
+        .theme-spinner {
+            border-color: var(--border-light);
+            border-top-color: var(--accent);
         }
     </style>
 </head>
-<body class="bg-slate-50 text-slate-800 h-screen flex flex-col font-sans overflow-hidden relative">
+<body class="h-screen flex flex-col font-sans overflow-hidden relative">
 
     <!-- Main Content Area -->
     <main class="flex-1 flex overflow-hidden relative">
         
         <!-- Sidebar: Event List -->
-        <aside id="mainSidebar" class="w-96 bg-white border-r border-slate-200 flex flex-col shadow-[4px_0_15px_-3px_rgba(0,0,0,0.1)] z-10 transition-transform">
-            <div class="p-4 border-b border-slate-200 bg-slate-50 flex justify-between items-center shrink-0">
-                <h2 class="text-lg font-semibold text-slate-700">Events in Timeframe</h2>
-                <span id="eventCount" class="bg-blue-100 text-blue-800 text-xs font-bold px-2.5 py-0.5 rounded-full">0</span>
+        <aside id="mainSidebar" class="w-96 theme-panel border-r flex flex-col z-10 transition-transform overflow-hidden" style="box-shadow: var(--shadow-warm);">
+            <div class="sidebar-header theme-panel-header p-4 border-b flex justify-between items-center shrink-0">
+                <h2 class="font-display text-2xl font-bold text-ink">Events in Timeframe</h2>
+                <span id="eventCount" class="theme-badge text-xs font-bold px-2.5 py-0.5 rounded-full">0</span>
             </div>
             
-            <div id="eventsList" class="flex-1 overflow-y-auto p-4 space-y-4">
-                <!-- Initial State -->
-                <div class="text-center text-slate-500 mt-10">
-                    <svg class="w-12 h-12 mx-auto mb-3 text-slate-300" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path></svg>
-                    <p>Please upload the dataset to view events.</p>
-                </div>
+            <div id="eventsListWrap">
+                <div id="eventsListBg" aria-hidden="true"></div>
+                <div id="eventsList" class="p-4 space-y-4"></div>
             </div>
         </aside>
 
         <!-- Map & Wiki Wrapper -->
         <div id="mapWrapper" class="flex-1 flex relative overflow-hidden">
             <!-- Map Container -->
-            <div id="map" class="flex-1 bg-slate-200 relative transition-all duration-300 cursor-pointer">
-                <div id="loadingOverlay" class="absolute inset-0 bg-white/80 z-[1000] flex flex-col items-center justify-center hidden">
-                    <div class="animate-spin rounded-full h-12 w-12 border-4 border-blue-500 border-t-transparent mb-4"></div>
-                    <p class="text-slate-700 font-medium loading-text">Processing geographic data...</p>
+            <div id="map" class="flex-1 bg-parchment-dark relative transition-all duration-300 cursor-pointer">
+                <div id="loadingOverlay" class="absolute inset-0 z-[1000] flex flex-col items-center justify-center hidden">
+                    <div class="theme-spinner animate-spin rounded-full h-12 w-12 border-4 mb-4"></div>
+                    <p class="text-ink-muted font-medium loading-text">Processing geographic data...</p>
                 </div>
             </div>
 
             <!-- Wikipedia Panel (Half size of map area) -->
-            <div id="wikiPanel" class="w-1/2 bg-white border-l border-slate-200 flex-col shadow-[-4px_0_15px_-3px_rgba(0,0,0,0.1)] z-[1000] hidden transition-all duration-300">
-                <div class="p-4 border-b border-slate-200 bg-slate-50 flex justify-between items-center shrink-0">
+            <div id="wikiPanel" class="w-1/2 theme-panel border-l flex-col z-[1000] hidden transition-all duration-300" style="box-shadow: -4px 0 20px -4px rgba(44,36,22,0.15);">
+                <div class="theme-panel-header p-4 border-b flex justify-between items-center shrink-0">
                     <div class="flex items-center space-x-2">
-                        <svg class="w-5 h-5 text-slate-600" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 18c-4.41 0-8-3.59-8-8s3.59-8 8-8 8 3.59 8 8-3.59 8-8 8zm-1-13h2v6h-2zm0 8h2v2h-2z"/></svg>
-                        <h2 class="text-lg font-semibold text-slate-700">Historical Context</h2>
+                        <svg class="w-5 h-5 text-ink-muted" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 18c-4.41 0-8-3.59-8-8s3.59-8 8-8 8 3.59 8 8-3.59 8-8 8zm-1-13h2v6h-2zm0 8h2v2h-2z"/></svg>
+                        <h2 class="font-display text-lg font-semibold text-ink">Historical Context</h2>
                     </div>
-                    <button id="closeWikiBtn" class="text-slate-400 hover:text-red-500 transition-colors" title="Close Panel">
+                    <button id="closeWikiBtn" class="text-ink-light hover:text-china transition-colors" title="Close Panel">
                         <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
                     </button>
                 </div>
@@ -123,16 +394,16 @@
         </div>
 
         <!-- Parallel History Overlay View -->
-        <div id="parallelView" class="absolute inset-0 z-[1500] bg-white hidden flex-col overflow-hidden">
+        <div id="parallelView" class="absolute inset-0 z-[1500] bg-parchment hidden flex-col overflow-hidden">
             <!-- Fixed column headers -->
-            <div class="flex shrink-0 border-b-2 border-slate-200 shadow-sm">
-                <div class="flex-1 bg-red-50 text-red-800 px-4 py-3 font-bold text-sm border-r border-red-200 flex justify-between items-center">
-                    <span>🇨🇳 CHINA</span>
-                    <span id="parallelLeftCount" class="bg-red-200 text-red-900 text-xs px-2 py-0.5 rounded-full">0</span>
+            <div class="flex shrink-0 border-b-2 theme-divider shadow-sm">
+                <div class="flex-1 parallel-china-header px-4 py-3 font-bold text-sm border-r flex justify-between items-center">
+                    <span class="font-display tracking-wide">🇨🇳 CHINA</span>
+                    <span id="parallelLeftCount" class="text-xs px-2 py-0.5 rounded-full font-semibold" style="background:rgba(139,58,58,0.2);color:var(--china)">0</span>
                 </div>
-                <div class="flex-1 bg-blue-50 text-blue-800 px-4 py-3 font-bold text-sm flex justify-between items-center">
-                    <span id="parallelRightTitle">🌍 WORLD</span>
-                    <span id="parallelRightCount" class="bg-blue-200 text-blue-900 text-xs px-2 py-0.5 rounded-full">0</span>
+                <div class="flex-1 parallel-world-header px-4 py-3 font-bold text-sm flex justify-between items-center">
+                    <span id="parallelRightTitle" class="font-display tracking-wide">🌍 WORLD</span>
+                    <span id="parallelRightCount" class="text-xs px-2 py-0.5 rounded-full font-semibold" style="background:rgba(61,90,108,0.2);color:var(--world)">0</span>
                 </div>
             </div>
             <!-- Single synchronized scrollable rows -->
@@ -142,13 +413,14 @@
     </main>
 
     <!-- Footer / Timeline Scrubber -->
-    <footer class="bg-white border-t border-slate-200 p-4 shrink-0 shadow-[0_-4px_15px_-3px_rgba(0,0,0,0.1)] z-10">
-        <div class="w-full">
+    <footer id="timelineFooter" class="border-t shrink-0 z-10" style="box-shadow: 0 -4px 20px -4px rgba(44,36,22,0.12);">
+        <div id="timelineFooterBg" aria-hidden="true"></div>
+        <div id="timelineFooterContent" class="w-full p-4">
             
             <!-- Timeline Controls -->
-            <div class="flex items-center justify-between mb-2">
+            <div id="timelineFooterControls" class="flex items-center justify-between mb-2">
                 <div class="flex items-center space-x-4">
-                    <button id="playBtn" class="w-10 h-10 flex items-center justify-center bg-blue-600 hover:bg-blue-700 text-white rounded-full transition-colors disabled:opacity-50 disabled:cursor-not-allowed" disabled>
+                    <button id="playBtn" class="w-10 h-10 flex items-center justify-center text-white rounded-full transition-colors disabled:opacity-50 disabled:cursor-not-allowed" disabled>
                         <!-- Play Icon -->
                         <svg id="iconPlay" class="w-5 h-5 ml-1" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM9.555 7.168A1 1 0 008 8v4a1 1 0 001.555.832l3-2a1 1 0 000-1.664l-3-2z" clip-rule="evenodd"></path></svg>
                         <!-- Pause Icon -->
@@ -156,114 +428,119 @@
                     </button>
                     
                     <div class="flex flex-col">
-                        <span class="text-xs text-slate-500 font-semibold uppercase tracking-wider">Selected Year</span>
-                        <span id="currentYearDisplay" class="text-2xl font-bold text-slate-800">----</span>
+                        <span class="theme-control-label font-semibold uppercase tracking-wider">Selected Year</span>
+                        <input type="text" id="yearInput" disabled
+                            class="theme-year-input font-display w-32 text-2xl font-bold bg-transparent border-b-2 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                            placeholder="----"
+                            title="Type a year and press Enter (e.g. 1949, 500 BC)"
+                            autocomplete="off" spellcheck="false">
                     </div>
                 </div>
 
                 <div class="flex items-center space-x-3">
-                    <label class="text-sm font-medium text-slate-600">Time Window:</label>
+                    <label class="theme-control-label">Time Window:</label>
                     <div id="windowDropdown" class="relative">
                         <button id="windowBtn"
-                            class="flex items-center gap-2 bg-white border border-slate-300 rounded-lg px-3 py-1.5 text-sm text-slate-700 shadow-sm hover:border-blue-400 hover:shadow-md transition-all cursor-pointer min-w-[120px]">
+                            class="theme-dropdown-btn flex items-center gap-2 px-3 py-1.5 text-sm cursor-pointer min-w-[120px]">
                             <span id="windowBtnLabel" class="flex-1 text-left font-medium">± 50 Years</span>
-                            <svg class="w-3.5 h-3.5 text-slate-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
+                            <svg class="w-3.5 h-3.5 text-ink-light shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
                         </button>
                         <div id="windowMenu"
-                            class="hidden absolute bottom-full mb-2 left-0 z-[9999] bg-white border border-slate-200 rounded-xl shadow-2xl min-w-[160px] py-1">
+                            class="theme-dropdown-menu hidden absolute bottom-full mb-2 left-0 z-[9999] min-w-[160px] py-1">
                         </div>
                     </div>
                 </div>
 
-                <div class="flex items-center space-x-2 border-l border-slate-300 pl-4 ml-2">
-                    <label class="text-sm font-medium text-slate-600">Category:</label>
+                <div class="flex items-center space-x-2 border-l theme-divider pl-4 ml-2">
+                    <label class="theme-control-label">Category:</label>
                     <div id="categoryDropdown" class="relative">
                         <button id="categoryBtn" disabled
-                            class="flex items-center gap-2 bg-white border border-slate-300 rounded-lg px-3 py-1.5 text-sm text-slate-700 shadow-sm hover:border-blue-400 hover:shadow-md transition-all cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed min-w-[155px] max-w-[200px]">
+                            class="theme-dropdown-btn flex items-center gap-2 px-3 py-1.5 text-sm cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed min-w-[155px] max-w-[200px]">
                             <span id="categoryBtnEmoji" class="text-base leading-none">🗂️</span>
                             <span id="categoryBtnLabel" class="flex-1 text-left truncate font-medium">All Categories</span>
-                            <svg class="w-3.5 h-3.5 text-slate-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
+                            <svg class="w-3.5 h-3.5 text-ink-light shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
                         </button>
                         <div id="categoryMenu"
-                            class="hidden absolute bottom-full mb-2 left-0 z-[9999] bg-white border border-slate-200 rounded-xl shadow-2xl min-w-[200px] py-1">
+                            class="theme-dropdown-menu hidden absolute bottom-full mb-2 left-0 z-[9999] min-w-[200px] py-1">
                         </div>
                     </div>
                 </div>
 
-                <div class="flex items-center space-x-2 border-l border-slate-300 pl-4 ml-2">
+                <div class="flex items-center space-x-2 border-l theme-divider pl-4 ml-2">
                     <label class="relative inline-flex items-center cursor-pointer">
                         <input type="checkbox" id="chinaOnlyToggle" class="sr-only peer" disabled>
-                        <div class="w-9 h-5 bg-slate-200 peer-focus:outline-none peer-focus:ring-2 peer-focus:ring-red-300 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-red-500 disabled:opacity-50"></div>
-                        <span class="ml-2 text-sm font-medium text-slate-600">China Only</span>
+                        <div class="theme-toggle-track theme-toggle-china w-9 h-5 peer-focus:outline-none peer-focus:ring-2 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-parchment after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-parchment after:border after:rounded-full after:h-4 after:w-4 after:transition-all after:border-[var(--border)] peer-checked:bg-[var(--china)] disabled:opacity-50"></div>
+                        <span class="ml-2 footer-toggle-text">China Only</span>
                     </label>
                 </div>
                 
                 <!-- NEW: Parallel History Toggle -->
-                <div class="flex items-center space-x-2 border-l border-slate-300 pl-4 ml-2">
+                <div class="flex items-center space-x-2 border-l theme-divider pl-4 ml-2">
                     <label class="relative inline-flex items-center cursor-pointer" title="Compare China history with the rest of the world">
                         <input type="checkbox" id="parallelToggle" class="sr-only peer" disabled>
-                        <div class="w-9 h-5 bg-slate-200 peer-focus:outline-none peer-focus:ring-2 peer-focus:ring-indigo-300 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-indigo-600 disabled:opacity-50"></div>
-                        <span class="ml-2 text-sm font-bold text-indigo-700 uppercase tracking-wide">Parallel Mode</span>
+                        <div class="theme-toggle-track theme-toggle-parallel w-9 h-5 peer-focus:outline-none peer-focus:ring-2 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-parchment after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-parchment after:border after:rounded-full after:h-4 after:w-4 after:transition-all after:border-[var(--border)] peer-checked:bg-[var(--accent)] disabled:opacity-50"></div>
+                        <span class="ml-2 footer-toggle-text uppercase tracking-wide">Parallel Mode</span>
                     </label>
                 </div>
 
                 <!-- Dynamic Country Filter UI -->
-                <div id="countryFilterContainer" class="hidden items-center space-x-2 border-l border-slate-300 pl-4 ml-2">
-                    <span class="text-sm font-medium text-slate-600">Focus:</span>
-                    <span id="activeCountryLabel" class="bg-indigo-100 text-indigo-800 text-xs font-bold px-2 py-1 rounded">Country</span>
-                    <button id="clearCountryBtn" class="text-slate-400 hover:text-red-500 transition-colors" title="Clear Country Filter">
+                <div id="countryFilterContainer" class="hidden items-center space-x-2 border-l theme-divider pl-4 ml-2">
+                    <span class="theme-control-label">Focus:</span>
+                    <span id="activeCountryLabel" class="theme-badge text-xs font-bold px-2 py-1 rounded">Country</span>
+                    <button id="clearCountryBtn" class="text-ink-light hover:text-china transition-colors" title="Clear Country Filter">
                         <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2m7-2a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
                     </button>
                 </div>
             </div>
 
             <!-- Slider -->
-            <div class="flex items-center space-x-4">
-                <span id="minYearLabel" class="text-xs font-medium text-slate-500 w-12 shrink-0 text-right">Min</span>
-                <div id="timelineContainer" class="relative flex-1 min-w-0 h-16 flex items-center justify-center cursor-crosshair overflow-hidden" title="Scroll to zoom | Drag to pan timeline">
+            <div id="timelineFooterTimeline" class="flex items-center space-x-4">
+                <span id="minYearLabel" class="footer-year-bound w-16 shrink-0 text-right">Min</span>
+                <div id="timelineContainer" class="relative flex-1 min-w-0 h-28 overflow-hidden" title="Scroll to zoom | Drag to pan timeline">
 
-                    <!-- Zoom/Pan Hint -->
-                    <div class="absolute top-0 left-1/2 -translate-x-1/2 text-[9px] font-bold tracking-wider text-slate-400 uppercase pointer-events-none">
-                        Scroll to zoom • Click/Drag to pan
-                    </div>
-                    
-                    <!-- Background Tracks Container -->
-                    <div class="absolute inset-x-0 h-[44px] flex flex-col justify-between pointer-events-none mt-2">
-                        <!-- Top Track (ALWAYS China) -->
-                        <div class="relative w-full h-[20px] bg-slate-100 rounded-sm shadow-inner overflow-hidden border border-slate-300">
-                            <div id="topTrack" class="absolute inset-0"></div>
-                            <div id="topTrackLabel" class="absolute left-1 top-0 text-[8px] text-slate-400 font-bold z-0 bg-white/50 px-1 rounded-sm mt-0.5">CHINA</div>
+                    <div id="timelineInteractive" class="absolute inset-0 cursor-crosshair">
+                        <!-- Zoom/Pan Hint -->
+                        <div class="timeline-hint absolute top-0 left-1/2 -translate-x-1/2 tracking-wider uppercase pointer-events-none z-40">
+                            Scroll to zoom • Click/Drag to pan
                         </div>
-                        
-                        <!-- World Periods Track -->
-                        <div class="relative w-full h-[20px] bg-slate-100 rounded-sm shadow-inner overflow-hidden border border-slate-300">
-                            <div id="bottomTrack" class="absolute inset-0"></div>
-                            <div id="bottomTrackLabel" class="absolute left-1 bottom-0 text-[8px] text-slate-400 font-bold z-0 bg-white/50 px-1 rounded-sm mb-0.5">WORLD</div>
+
+                        <!-- Background Tracks Container -->
+                        <div class="timeline-tracks-wrap absolute inset-x-0 flex flex-col justify-between pointer-events-none mt-3">
+                            <!-- Top Track (ALWAYS China) -->
+                            <div class="timeline-track relative w-full rounded-sm shadow-inner overflow-hidden border">
+                                <div id="topTrack" class="absolute inset-0"></div>
+                                <div id="topTrackLabel" class="timeline-track-label absolute left-1 top-0 text-xs z-0 px-1.5 rounded-sm mt-0.5">CHINA</div>
+                            </div>
+
+                            <!-- World Periods Track -->
+                            <div class="timeline-track relative w-full rounded-sm shadow-inner overflow-hidden border">
+                                <div id="bottomTrack" class="absolute inset-0"></div>
+                                <div id="bottomTrackLabel" class="timeline-track-label absolute left-1 bottom-0 text-xs z-0 px-1.5 rounded-sm mb-0.5">WORLD</div>
+                            </div>
+
+                            <!-- Spikes Container (Overlays tracks) -->
+                            <div id="spikesContainer" class="absolute inset-0 z-10"></div>
                         </div>
-                        
-                        <!-- Spikes Container (Overlays tracks) -->
-                        <div id="spikesContainer" class="absolute inset-0 z-10"></div>
+
+                        <!-- Time Window Bracket -->
+                        <div id="windowBracket" class="timeline-tracks-wrap absolute mt-3 z-[15] pointer-events-none" style="display:none;"></div>
+
+                        <!-- Range Slider -->
+                        <input type="range" id="yearSlider" min="0" max="100" value="50" disabled
+                            class="absolute inset-0 w-full h-full custom-range z-20 m-0 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed">
+
+                        <!-- Cross-track Connecting Dots -->
+                        <div id="connectingDotsContainer" class="timeline-tracks-wrap absolute mt-3 z-[30] pointer-events-none"></div>
                     </div>
-
-                    <!-- Time Window Bracket -->
-                    <div id="windowBracket" class="absolute h-[44px] mt-2 z-[15] pointer-events-none"
-                         style="display:none; border-left:1.5px solid rgba(59,130,246,0.75); border-right:1.5px solid rgba(59,130,246,0.75); background:rgba(59,130,246,0.07);"></div>
-
-                    <!-- Range Slider -->
-                    <input type="range" id="yearSlider" min="0" max="100" value="50" disabled
-                        class="absolute inset-0 w-full h-full custom-range z-20 m-0 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed">
-
-                    <!-- Cross-track Connecting Dots — must be a sibling of the slider at z-[30] so it renders above it -->
-                    <div id="connectingDotsContainer" class="absolute inset-x-0 h-[44px] mt-2 z-[30] pointer-events-none"></div>
                 </div>
-                <span id="maxYearLabel" class="text-xs font-medium text-slate-500 w-12 shrink-0 text-left">Max</span>
+                <span id="maxYearLabel" class="footer-year-bound w-16 shrink-0 text-left">Max</span>
             </div>
 
             <!-- Year Axis -->
-            <div class="flex items-start space-x-4 mt-1">
-                <div class="w-12 shrink-0"></div>
-                <div id="yearAxis" class="relative flex-1 min-w-0 h-6 pointer-events-none overflow-hidden"></div>
-                <div class="w-12 shrink-0"></div>
+            <div id="timelineFooterAxis" class="flex items-start space-x-4 mt-2">
+                <div class="w-16 shrink-0"></div>
+                <div id="yearAxis" class="relative flex-1 min-w-0 h-9 pointer-events-none overflow-hidden"></div>
+                <div class="w-16 shrink-0"></div>
             </div>
 
         </div>
@@ -285,6 +562,7 @@
         let maxYear = 0;
         let globalMinYear = 0; 
         let globalMaxYear = 0; 
+        let windowCenterYear = 0;
         let selectedCountry = null;
 
         // Wikipedia Global Cache
@@ -343,8 +621,9 @@
         // DOM Elements
         const mapContainer = document.getElementById('map');
         const timelineContainer = document.getElementById('timelineContainer');
+        const timelineInteractive = document.getElementById('timelineInteractive');
         const yearSlider = document.getElementById('yearSlider');
-        const currentYearDisplay = document.getElementById('currentYearDisplay');
+        const yearInput = document.getElementById('yearInput');
         const minYearLabel = document.getElementById('minYearLabel');
         const maxYearLabel = document.getElementById('maxYearLabel');
         const windowBtn      = document.getElementById('windowBtn');
@@ -355,6 +634,7 @@
         const windowOptions = [
             { value: 0,   label: 'Exact Year'  },
             { value: 10,  label: '± 10 Years'  },
+            { value: 25,  label: '± 25 Years'  },
             { value: 50,  label: '± 50 Years'  },
             { value: 100, label: '± 100 Years' },
             { value: 500, label: '± 500 Years' },
@@ -365,7 +645,7 @@
             windowOptions.forEach(opt => {
                 const item = document.createElement('button');
                 item.type = 'button';
-                item.className = `w-full flex items-center px-3 py-2 text-sm text-slate-700 hover:bg-blue-50 hover:text-blue-700 transition-colors text-left ${opt.value === selectedWindow ? 'bg-blue-50 text-blue-700 font-semibold' : ''}`;
+                item.className = `theme-menu-item w-full flex items-center px-3 py-2 text-sm text-left ${opt.value === selectedWindow ? 'is-active' : ''}`;
                 item.textContent = opt.label;
                 item.addEventListener('click', (e) => {
                     e.stopPropagation();
@@ -373,10 +653,7 @@
                     windowBtnLabel.textContent = opt.label;
                     windowMenu.classList.add('hidden');
                     windowMenu.querySelectorAll('button').forEach(b => {
-                        const active = b === item;
-                        b.classList.toggle('bg-blue-50', active);
-                        b.classList.toggle('text-blue-700', active);
-                        b.classList.toggle('font-semibold', active);
+                        b.classList.toggle('is-active', b === item);
                     });
                     updateVisualization();
                 });
@@ -579,6 +856,71 @@
             return isBC ? -val : val;
         }
 
+        function parseYearInput(raw) {
+            if (!raw || !String(raw).trim()) return null;
+            let s = String(raw).trim().toUpperCase();
+            s = s.replace(/^C\.?\s*/i, '');
+            const isBC = /\b(BCE?|BC)\b/.test(s) || /^-\d/.test(s.trim());
+            const match = s.match(/-?\d+/);
+            if (!match) return null;
+            let val = parseInt(match[0], 10);
+            if (Number.isNaN(val)) return null;
+            if (val < 0) return val;
+            return isBC ? -Math.abs(val) : val;
+        }
+
+        function syncYearInput(year) {
+            if (!yearInput || document.activeElement === yearInput) return;
+            yearInput.value = formatYear(year);
+        }
+
+        function ensureYearInViewport(targetYear) {
+            if (targetYear >= minYear && targetYear <= maxYear) return;
+            const span = maxYear - minYear;
+            let newMin = targetYear - Math.floor(span / 2);
+            let newMax = newMin + span;
+            if (newMin < globalMinYear) {
+                newMin = globalMinYear;
+                newMax = Math.min(globalMaxYear, newMin + span);
+            }
+            if (newMax > globalMaxYear) {
+                newMax = globalMaxYear;
+                newMin = Math.max(globalMinYear, newMax - span);
+            }
+            minYear = newMin;
+            maxYear = newMax;
+            yearSlider.min = minYear;
+            yearSlider.max = maxYear;
+            minYearLabel.textContent = formatYear(minYear);
+            maxYearLabel.textContent = formatYear(maxYear);
+            renderTimelineBands();
+            drawSpikes();
+            renderYearAxis();
+        }
+
+        function jumpToYear(targetYear) {
+            if (!eventsData.length || yearSlider.disabled) return;
+            targetYear = Math.round(Math.max(globalMinYear, Math.min(globalMaxYear, targetYear)));
+
+            ensureYearInViewport(targetYear);
+
+            windowCenterYear = targetYear;
+            yearSlider.value = targetYear;
+            syncYearInput(targetYear);
+            listScrollBehavior = 'smooth';
+            updateVisualization();
+        }
+
+        function applyYearInput() {
+            if (!yearInput || yearInput.disabled || !eventsData.length) return;
+            const parsed = parseYearInput(yearInput.value);
+            if (parsed === null) {
+                syncYearInput(parseInt(yearSlider.value, 10));
+                return;
+            }
+            jumpToYear(parsed);
+        }
+
         function getCoordinates(countryName, placeName) {
             if (!countryName) return null;
             let cName = String(countryName).toLowerCase().trim();
@@ -621,23 +963,102 @@
         function buildCategoryMenuItem(value, emoji, label) {
             const item = document.createElement('button');
             item.type = 'button';
-            item.className = `w-full flex items-center gap-2.5 px-3 py-2 text-sm text-slate-700 hover:bg-blue-50 hover:text-blue-700 transition-colors text-left ${value === selectedCategory ? 'bg-blue-50 text-blue-700 font-semibold' : ''}`;
+            item.className = `theme-menu-item w-full flex items-center gap-2.5 px-3 py-2 text-sm text-left ${value === selectedCategory ? 'is-active' : ''}`;
             item.innerHTML = `<span class="text-base leading-none w-5 text-center">${emoji}</span><span class="truncate">${label}</span>`;
             item.addEventListener('click', (e) => {
                 e.stopPropagation();
                 setCategorySelection(value, emoji, label);
                 // re-highlight active item
                 categoryMenu.querySelectorAll('button').forEach(b => {
-                    b.classList.toggle('bg-blue-50', b === item);
-                    b.classList.toggle('text-blue-700', b === item);
-                    b.classList.toggle('font-semibold', b === item);
+                    b.classList.toggle('is-active', b === item);
                 });
             });
             return item;
         }
 
         // Intelligent scroll logic to find specific events when markers or other lists are clicked
+        let suppressListScrollSync = false;
+        let listScrollRaf = null;
+        let pendingScrollCenterEventId = null;
+        let lastListScrollYear = null;
+        let listScrollBehavior = 'auto';
+
+        function findNearestEventForYear(targetYear, events) {
+            if (!events || !events.length) return null;
+            let best = events[0];
+            let bestDist = Math.abs(events[0].numYear - targetYear);
+            for (let i = 1; i < events.length; i++) {
+                const dist = Math.abs(events[i].numYear - targetYear);
+                if (dist < bestDist) {
+                    bestDist = dist;
+                    best = events[i];
+                }
+            }
+            return best;
+        }
+
+        function scrollListToNearestYear(targetYear, events) {
+            if (!events.length || parallelToggle.checked) return;
+            const nearest = findNearestEventForYear(targetYear, events);
+            if (!nearest) return;
+
+            suppressListScrollSync = true;
+            requestAnimationFrame(() => {
+                const targetEl = document.getElementById(`list-item-${nearest.id}`);
+                if (targetEl) {
+                    targetEl.scrollIntoView({ behavior: listScrollBehavior, block: 'center' });
+                    lastListScrollYear = nearest.numYear;
+                }
+                const delay = listScrollBehavior === 'smooth' ? 700 : 80;
+                listScrollBehavior = 'auto';
+                setTimeout(() => { suppressListScrollSync = false; }, delay);
+            });
+        }
+
+        function getCenterListEvent() {
+            const items = eventsList.querySelectorAll('[id^="list-item-"]');
+            if (!items.length) return null;
+            const listRect = eventsList.getBoundingClientRect();
+            const centerY = listRect.top + listRect.height / 2;
+            let best = null;
+            let bestDist = Infinity;
+            items.forEach(item => {
+                const r = item.getBoundingClientRect();
+                const dist = Math.abs(r.top + r.height / 2 - centerY);
+                if (dist < bestDist) {
+                    bestDist = dist;
+                    best = item;
+                }
+            });
+            if (!best) return null;
+            const eventId = best.id.replace('list-item-', '');
+            const year = parseInt(best.dataset.year, 10);
+            if (Number.isNaN(year)) return null;
+            return { eventId, year };
+        }
+
+        function syncTimelineToListScroll() {
+            if (suppressListScrollSync || parallelToggle.checked || yearSlider.disabled) return;
+            const center = getCenterListEvent();
+            if (!center) return;
+
+            pendingScrollCenterEventId = center.eventId;
+            if (center.year === lastListScrollYear) return;
+            lastListScrollYear = center.year;
+
+            const targetYear = Math.round(Math.max(globalMinYear, Math.min(globalMaxYear, center.year)));
+            yearSlider.value = targetYear;
+            syncYearInput(targetYear);
+        }
+
+        function onEventsListScroll() {
+            if (suppressListScrollSync || parallelToggle.checked) return;
+            if (listScrollRaf) cancelAnimationFrame(listScrollRaf);
+            listScrollRaf = requestAnimationFrame(syncTimelineToListScroll);
+        }
+
         function scrollToEvent(eventId) {
+            suppressListScrollSync = true;
             // Short timeout ensures DOM has rendered if a filter change triggered a list rebuild
             setTimeout(() => {
                 const isParallelMode = parallelToggle.checked;
@@ -658,6 +1079,7 @@
                         targetEl.classList.remove('ring-4', 'ring-blue-400', 'scale-[1.02]', 'z-10');
                     }, 1500);
                 }
+                setTimeout(() => { suppressListScrollSync = false; }, 700);
             }, 100); 
         }
 
@@ -689,7 +1111,7 @@
                 const primary = ev.allCoords[0];
                 for (let i = 1; i < ev.allCoords.length; i++) {
                     const secondary = ev.allCoords[i];
-                    const arc = curvedArc(primary, secondary, { color: '#e11d48', weight: 2.5, opacity: 0.75, dashArray: '10, 7', lineCap: 'round' });
+                    const arc = curvedArc(primary, secondary, { color: '#8b6914', weight: 2.5, opacity: 0.8, dashArray: '10, 7', lineCap: 'round' });
                     arc.addTo(targetLayer);
                     // Add flowing-dash animation once the SVG path is in the DOM
                     arc.on('add', () => { const el = arc.getElement(); if (el) el.classList.add('animated-route'); });
@@ -701,7 +1123,7 @@
                     const secSectorIcon = L.divIcon({ html: secIconHtml, className: 'bg-transparent', iconSize: [secRadius*2, secRadius*2], iconAnchor: [secRadius, secRadius], popupAnchor: [0, -secRadius] });
                     const dotMarker = L.marker(secondary, { icon: secSectorIcon }).addTo(targetLayer);
                     
-                    dotMarker.bindPopup(`<div class="p-1 min-w-[120px]"><h4 class="font-semibold text-xs text-blue-700 leading-tight mb-1">${ev.title}</h4><p class="text-[10px] text-slate-600"><strong>Involved:</strong> ${ev.allCountries[i] || 'Secondary Location'}</p><p class="text-[10px] text-slate-600"><strong>Primary:</strong> ${ev.region}</p></div>`);
+                    dotMarker.bindPopup(`<div class="p-1 min-w-[120px]"><h4 class="font-semibold text-xs theme-accent-text leading-tight mb-1">${ev.title}</h4><p class="text-[10px] text-ink-muted"><strong>Involved:</strong> ${ev.allCountries[i] || 'Secondary Location'}</p><p class="text-[10px] text-ink-muted"><strong>Primary:</strong> ${ev.region}</p></div>`);
                 }
             }
         }
@@ -758,18 +1180,18 @@
             wikiPanel.classList.add('flex');
             setTimeout(() => { if (map) map.invalidateSize(); }, 300);
 
-            wikiContent.innerHTML = `<div class="flex flex-col justify-center items-center h-48 space-y-4"><div class="animate-spin rounded-full h-10 w-10 border-4 border-slate-200 border-t-blue-500"></div><p class="text-sm text-slate-500">Searching Wikipedia for "${ev.title}"...</p></div>`;
+            wikiContent.innerHTML = `<div class="flex flex-col justify-center items-center h-48 space-y-4"><div class="theme-spinner animate-spin rounded-full h-10 w-10 border-4"></div><p class="text-sm text-ink-muted">Searching Wikipedia for "${ev.title}"...</p></div>`;
 
             const data = await fetchWikiData(ev);
             
             if (!data) {
-                wikiContent.innerHTML = `<div class="text-center mt-10"><p class="text-slate-500">No Wikipedia article found for <strong>"${ev.title}"</strong>.</p></div>`;
+                wikiContent.innerHTML = `<div class="text-center mt-10"><p class="text-ink-muted">No Wikipedia article found for <strong>"${ev.title}"</strong>.</p></div>`;
                 return;
             }
 
-            let html = `<h3 class="text-2xl font-serif font-bold text-slate-900 mb-1">${data.title}</h3><p class="text-sm text-slate-500 mb-5 italic">${data.description || ''}</p>`;
-            if (data.thumbnail) html += `<img src="${data.thumbnail}" class="w-full object-contain rounded-xl mb-5 shadow-sm" alt="${data.title}">`;
-            html += `<div class="text-slate-700 text-sm leading-relaxed mb-6 space-y-3">${data.extract_html}</div><a href="${data.page}" target="_blank" class="inline-flex items-center space-x-2 text-white bg-blue-600 hover:bg-blue-700 px-4 py-2 rounded-lg font-semibold transition-colors shadow"><span>Read full article on Wikipedia</span></a>`;
+            let html = `<h3 class="font-display text-2xl font-bold text-ink mb-1">${data.title}</h3><p class="text-sm text-ink-muted mb-5 italic">${data.description || ''}</p>`;
+            if (data.thumbnail) html += `<img src="${data.thumbnail}" class="w-full object-contain rounded-xl mb-5 shadow-sm border border-[var(--border-light)]" alt="${data.title}">`;
+            html += `<div class="text-ink-muted text-sm leading-relaxed mb-6 space-y-3">${data.extract_html}</div><a href="${data.page}" target="_blank" class="theme-link-btn inline-flex items-center space-x-2 px-4 py-2 rounded-lg font-semibold transition-colors shadow"><span>Read full article on Wikipedia</span></a>`;
             wikiContent.innerHTML = html;
 
             // Cap portrait images to 1.1× the height a landscape (4:3) photo would occupy
@@ -927,10 +1349,16 @@
             eventsData.sort((a, b) => a.numYear - b.numYear);
             globalMinYear = Math.min(...validYears);
             globalMaxYear = Math.max(...validYears);
-            minYear = globalMinYear; maxYear = globalMaxYear;
-            yearSlider.value = minYear; 
+
+            selectedWindow = 50;
+            windowBtnLabel.textContent = '± 50 Years';
+
+            minYear = globalMinYear;
+            maxYear = globalMaxYear;
+            windowCenterYear = Math.max(globalMinYear, Math.min(globalMaxYear, 0));
+            yearSlider.value = windowCenterYear;
             
-            yearSlider.disabled = false; playBtn.disabled = false; chinaOnlyToggle.disabled = false; categoryBtn.disabled = false; parallelToggle.disabled = false;
+            yearSlider.disabled = false; yearInput.disabled = false; playBtn.disabled = false; chinaOnlyToggle.disabled = false; categoryBtn.disabled = false; parallelToggle.disabled = false;
             updateTimelineBounds();
         }
 
@@ -940,6 +1368,8 @@
             let currentVal = parseInt(yearSlider.value, 10);
             if (currentVal < minYear) yearSlider.value = minYear;
             if (currentVal > maxYear) yearSlider.value = maxYear;
+            if (windowCenterYear < minYear) windowCenterYear = minYear;
+            if (windowCenterYear > maxYear) windowCenterYear = maxYear;
             
             minYearLabel.textContent = formatYear(minYear);
             maxYearLabel.textContent = formatYear(maxYear);
@@ -971,9 +1401,9 @@
                     let widthPct = ((e - s) / range) * 100;
                     
                     let div = document.createElement('div');
-                    div.className = `absolute h-full flex items-center justify-center border-r border-white/40 overflow-hidden text-[9px] font-bold text-slate-800/80 select-none ${p.color}`;
+                    div.className = `absolute h-full flex items-center justify-center border-r border-parchment/50 overflow-hidden text-xs font-bold text-ink select-none px-0.5 ${p.color}`;
                     div.style.left = `${startPct}%`; div.style.width = `${widthPct}%`;
-                    if (widthPct > 4.5) div.textContent = p.name;
+                    if (widthPct > 3) div.textContent = p.name;
                     div.title = `${p.name} (${formatYear(p.start)} - ${formatYear(p.end)})`;
                     trackEl.appendChild(div);
                 });
@@ -1033,10 +1463,11 @@
                 tick.className = 'absolute top-0 flex flex-col items-center';
 
                 const line = document.createElement('div');
-                line.className = 'w-px h-1.5 bg-slate-400';
+                line.className = 'w-px h-2.5';
+                line.style.background = 'var(--border)';
 
                 const lbl = document.createElement('span');
-                lbl.className = 'text-[8px] text-slate-500 font-medium whitespace-nowrap mt-0.5';
+                lbl.className = 'footer-axis-tick whitespace-nowrap mt-0.5';
                 lbl.textContent = year < 0 ? `${Math.abs(year)} BC` : `${year}`;
 
                 tick.appendChild(line);
@@ -1084,13 +1515,15 @@
                 spike.style.left = `${percent}%`;
 
                 if (isChina) {
-                    spike.className = 'absolute w-[2px] bg-red-500 rounded-t-sm z-10';
-                    spike.style.top = '-6px';
-                    spike.style.height = '12px';
+                    spike.className = 'absolute w-[3px] rounded-t-sm z-10';
+                    spike.style.background = 'var(--china)';
+                    spike.style.top = '-9px';
+                    spike.style.height = '18px';
                 } else {
-                    spike.className = 'absolute w-[2px] bg-slate-500 rounded-b-sm z-10';
-                    spike.style.bottom = '-6px';
-                    spike.style.height = '12px';
+                    spike.className = 'absolute w-[3px] rounded-b-sm z-10';
+                    spike.style.background = 'var(--world)';
+                    spike.style.bottom = '-9px';
+                    spike.style.height = '18px';
                 }
                 spikeFrag.appendChild(spike);
 
@@ -1101,7 +1534,9 @@
                     dot.style.top = '50%';
                     dot.style.transform = 'translate(-50%, -50%)';
                     dot.style.pointerEvents = 'auto';
-                    dot.className = 'absolute w-2.5 h-2.5 bg-violet-600 rounded-full cursor-pointer border-2 border-white shadow-md hover:scale-150 transition-transform';
+                    dot.className = 'absolute w-3.5 h-3.5 rounded-full cursor-pointer border-2 shadow-md hover:scale-150 transition-transform';
+                    dot.style.background = 'var(--accent)';
+                    dot.style.borderColor = 'var(--parchment)';
                     dot.title = `⬛ ${ev.title} (${ev.rawYear}) — spans both timelines`;
                     dot.addEventListener('click', (e) => {
                         e.stopPropagation();
@@ -1134,19 +1569,19 @@
         function buildParallelCard(ev, prefix) {
             const el = document.createElement('div');
             el.id = `${prefix}-${ev.id}`;
-            el.className = 'bg-white border border-slate-200 rounded-lg shadow-sm hover:shadow-md transition-all cursor-pointer flex overflow-hidden min-h-[96px]';
+            el.className = 'parallel-card border rounded-lg shadow-sm hover:shadow-md transition-all cursor-pointer flex overflow-hidden min-h-[96px]';
             el.innerHTML = `
-                <div class="w-32 bg-slate-200 shrink-0 flex items-center justify-center relative border-r border-slate-100">
+                <div class="w-32 bg-parchment-dark shrink-0 flex items-center justify-center relative border-r border-[var(--border-light)]">
                     <img data-title="${escapeHtml(ev.title)}" data-wiki="${ev.wikiUrl || ''}" class="wiki-thumb absolute inset-0 w-full h-full object-cover opacity-0 transition-opacity duration-500" src="data:image/gif;base64,R0lGODlhAQABAAD/ACwAAAAAAQABAAACADs=" alt="" />
-                    <svg class="w-8 h-8 text-slate-400 placeholder-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"></path></svg>
+                    <svg class="w-8 h-8 text-ink-light placeholder-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"></path></svg>
                 </div>
                 <div class="p-3 flex-1 flex flex-col justify-center">
                     <div class="flex justify-between items-start mb-1">
-                        <h3 class="text-sm font-bold text-slate-800 leading-tight pr-2">${ev.title}</h3>
-                        <span class="text-xs font-bold whitespace-nowrap bg-slate-100 px-2 py-1 rounded text-slate-600">${ev.rawYear}</span>
+                        <h3 class="text-sm font-bold text-ink leading-tight pr-2">${ev.title}</h3>
+                        <span class="event-year-badge text-xs font-bold whitespace-nowrap px-2 py-1 rounded">${ev.rawYear}</span>
                     </div>
-                    <p class="text-[10px] text-slate-500 font-bold mb-1">${ev.region}</p>
-                    ${ev.impact ? `<p class="text-[11px] text-slate-600 mb-2 line-clamp-2">${ev.impact}</p>` : ''}
+                    <p class="text-[10px] text-ink-light font-bold mb-1">${ev.region}</p>
+                    ${ev.impact ? `<p class="text-[11px] text-ink-muted mb-2 line-clamp-2">${ev.impact}</p>` : ''}
                 </div>`;
             el.addEventListener('click', () => {
                 activeLinesLayer.clearLayers();
@@ -1168,7 +1603,7 @@
             container.innerHTML = '';
 
             if (leftEvents.length === 0 && rightEvents.length === 0) {
-                container.innerHTML = `<div class="text-center text-slate-400 mt-16 text-sm">No events in this period.</div>`;
+                container.innerHTML = `<div class="text-center text-ink-light mt-16 text-sm">No events in this period.</div>`;
                 return;
             }
 
@@ -1193,14 +1628,14 @@
                     const rEv = rg[i] || null;
 
                     const row = document.createElement('div');
-                    row.className = 'flex border-b border-slate-100';
+                    row.className = 'flex border-b border-[var(--border-light)]';
 
                     const lCell = document.createElement('div');
-                    lCell.className = 'flex-1 border-r border-slate-100 p-2 bg-red-50/20';
+                    lCell.className = 'flex-1 border-r border-[var(--border-light)] p-2 parallel-china-cell';
                     if (lEv) lCell.appendChild(buildParallelCard(lEv, 'parallel-left'));
 
                     const rCell = document.createElement('div');
-                    rCell.className = 'flex-1 p-2 bg-blue-50/20';
+                    rCell.className = 'flex-1 p-2 parallel-world-cell';
                     if (rEv) rCell.appendChild(buildParallelCard(rEv, 'parallel-right'));
 
                     row.appendChild(lCell);
@@ -1218,7 +1653,7 @@
             if (!bracket || maxYear === minYear) return;
             const windowSize = selectedWindow;
             if (windowSize === 0) { bracket.style.display = 'none'; return; }
-            const currentYear = parseInt(yearSlider.value, 10);
+            const currentYear = windowCenterYear;
             const range = maxYear - minYear;
             const leftPct  = Math.max(0,   ((currentYear - windowSize - minYear) / range) * 100);
             const rightPct = Math.min(100,  ((currentYear + windowSize - minYear) / range) * 100);
@@ -1229,20 +1664,20 @@
         }
 
         function updateVisualization() {
-            const currentYear = parseInt(yearSlider.value, 10);
+            const cursorYear = parseInt(yearSlider.value, 10);
             const windowSize = selectedWindow;
             const selectedCat = selectedCategory;
-            currentYearDisplay.textContent = formatYear(currentYear);
+            syncYearInput(cursorYear);
             updateWindowBracket();
             
-            const startYear = currentYear - windowSize;
-            const endYear = currentYear + windowSize;
+            const startYear = windowCenterYear - windowSize;
+            const endYear = windowCenterYear + windowSize;
 
             const baseActiveEvents = eventsData.filter(ev => {
                 if (selectedCat !== 'All' && ev.category !== selectedCat) return false;
                 return ev.numYear >= startYear && ev.numYear <= endYear;
             });
-            
+
             const isParallelMode = parallelToggle.checked;
 
             if (isParallelMode) {
@@ -1275,7 +1710,7 @@
                 parallelView.classList.remove('flex');
                 mainSidebar.classList.remove('hidden');
 
-                const activeEvents = baseActiveEvents.filter(ev => {
+                const mapEvents = baseActiveEvents.filter(ev => {
                     const isChina = hasChina(ev);
                     if (!isChina) {
                         if (selectedCountry) {
@@ -1286,25 +1721,28 @@
                     }
                     return true;
                 });
+
+                const listEvents = mapEvents.slice().sort((a, b) => a.numYear - b.numYear);
                 
                 markersLayer.clearLayers(); activeLinesLayer.clearLayers();
-                eventsList.innerHTML = ''; eventCount.textContent = activeEvents.length;
+                eventCount.textContent = listEvents.length;
 
-                if (activeEvents.length > 0) {
-                    const sortedActive = [...activeEvents].sort((a, b) => a.numYear - b.numYear);
-                    clearTimeout(wikiDebounceTimer);
-                    wikiDebounceTimer = setTimeout(() => { loadWikipediaSummary(sortedActive[0]); }, 600); 
-                } else {
+                clearTimeout(wikiDebounceTimer);
+                if (listEvents.length === 0) {
                     currentWikiQuery = null;
                 }
 
-                if (activeEvents.length === 0) {
-                    eventsList.innerHTML = `<div class="text-center text-slate-400 mt-10"><p>No major events recorded in this timeframe.</p></div>`;
-                    return;
+                const listFragment = document.createDocumentFragment();
+                if (listEvents.length === 0) {
+                    const emptyEl = document.createElement('div');
+                    emptyEl.className = 'text-center text-ink-light mt-10';
+                    emptyEl.innerHTML = '<p>No events in this time period.</p>';
+                    listFragment.appendChild(emptyEl);
                 }
 
                 const clusteredPrimary = {};
-                activeEvents.forEach(ev => {
+                if (listEvents.length > 0) {
+                mapEvents.forEach(ev => {
                     if (ev.allCoords && ev.allCoords.length > 0) {
                         const pKey = `${ev.allCoords[0][0]},${ev.allCoords[0][1]}`;
                         if (!clusteredPrimary[pKey]) clusteredPrimary[pKey] = { latlng: ev.allCoords[0], events: [] };
@@ -1333,9 +1771,9 @@
 
                     const marker = L.marker(cluster.latlng, { icon: sectorIcon }).addTo(markersLayer);
 
-                    let popupHtml = `<div class="max-h-64 overflow-y-auto w-64 pr-2"><h3 class="font-bold text-slate-800 border-b pb-2 mb-2 sticky top-0 bg-white">${cluster.events[0].region} <span class="text-sm font-normal text-slate-500">(${count} Event${count>1?'s':''})</span></h3>`;
+                    let popupHtml = `<div class="max-h-64 overflow-y-auto w-64 pr-2"><h3 class="font-display font-bold text-ink border-b border-[var(--border-light)] pb-2 mb-2 sticky top-0" style="background:var(--parchment)">${cluster.events[0].region} <span class="text-sm font-normal text-ink-light">(${count} Event${count>1?'s':''})</span></h3>`;
                     cluster.events.forEach(ev => {
-                        popupHtml += `<div class="mb-3 pb-3 border-b border-slate-100 last:border-0 last:mb-0 last:pb-0"><h4 class="font-semibold text-sm text-blue-700 leading-tight mb-1">${ev.title}</h4><div class="flex items-center gap-2 mb-1"><span class="text-xs font-bold text-slate-500">${ev.rawYear}</span></div><p class="text-xs text-slate-600"><strong>Category:</strong> ${ev.category}</p>${ev.impact ? `<p class="text-xs text-slate-600 mt-1 line-clamp-3" title="${ev.impact}">${ev.impact}</p>` : ''}</div>`;
+                        popupHtml += `<div class="mb-3 pb-3 border-b border-[var(--border-light)] last:border-0 last:mb-0 last:pb-0"><h4 class="font-semibold text-sm theme-accent-text leading-tight mb-1">${ev.title}</h4><div class="flex items-center gap-2 mb-1"><span class="text-xs font-bold text-ink-light">${ev.rawYear}</span></div><p class="text-xs text-ink-muted"><strong>Category:</strong> ${ev.category}</p>${ev.impact ? `<p class="text-xs text-ink-muted mt-1 line-clamp-3" title="${ev.impact}">${ev.impact}</p>` : ''}</div>`;
                     });
                     popupHtml += `</div>`;
                     marker.bindPopup(popupHtml);
@@ -1360,11 +1798,13 @@
                     });
                 });
 
-                activeEvents.sort((a, b) => a.numYear - b.numYear).forEach(ev => {
+                listEvents.forEach(ev => {
                     const el = document.createElement('div');
                     el.id = `list-item-${ev.id}`;
-                    el.className = 'bg-white border border-slate-200 rounded-lg p-3 shadow-sm hover:shadow-md transition-all cursor-pointer';
-                    el.innerHTML = `<div class="flex justify-between items-start mb-1"><h3 class="text-sm font-bold text-slate-800 leading-tight flex-1 pr-2">${ev.title}</h3><span class="text-xs font-bold whitespace-nowrap bg-slate-100 px-2 py-1 rounded text-slate-600">${ev.rawYear}</span></div><div class="flex items-center gap-2 mb-2 text-xs"><span class="font-medium text-slate-500 flex items-center gap-1"><svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"></path></svg>${ev.allCountries && ev.allCountries.length > 0 ? ev.allCountries.join(', ') : ev.region}</span></div>${ev.impact ? `<p class="text-xs text-slate-600 mb-2">${ev.impact}</p>` : ''}<div class="flex items-center mt-2 pt-2 border-t border-slate-100"><span class="text-[10px] uppercase font-semibold text-slate-500">${ev.category}</span></div>`;
+                    el.dataset.year = String(ev.numYear);
+                    const emoji = getCategoryEmoji(ev.category);
+                    el.className = 'event-list-card border rounded-lg p-3 shadow-sm hover:shadow-md transition-all cursor-pointer';
+                    el.innerHTML = `<div class="flex justify-between items-start mb-1 gap-2"><div class="flex items-start gap-2 flex-1 min-w-0"><span class="text-lg leading-none shrink-0 mt-0.5" aria-hidden="true">${emoji}</span><h3 class="text-sm font-bold text-ink leading-tight">${ev.title}</h3></div><span class="event-year-badge text-xs font-bold whitespace-nowrap px-2 py-1 rounded shrink-0">${ev.rawYear}</span></div><div class="flex items-center gap-2 mb-2 text-xs"><span class="font-medium text-ink-light flex items-center gap-1"><svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"></path></svg>${ev.allCountries && ev.allCountries.length > 0 ? ev.allCountries.join(', ') : ev.region}</span></div>${ev.impact ? `<p class="text-xs text-ink-muted mb-2">${ev.impact}</p>` : ''}<div class="flex items-center mt-2 pt-2 border-t border-[var(--border-light)]"><span class="text-[10px] uppercase font-semibold text-ink-light">${ev.category}</span></div>`;
                     
                     el.addEventListener('click', () => {
                         activeLinesLayer.clearLayers();
@@ -1378,13 +1818,32 @@
                         scrollToEvent(ev.id);
                     });
                     
-                    eventsList.appendChild(el);
+                    listFragment.appendChild(el);
                 });
+                }
+
+                eventsList.replaceChildren(listFragment);
+                if (listEvents.length > 0) {
+                    scrollListToNearestYear(windowCenterYear, listEvents);
+                }
             }
         }
 
         // UI Event Listeners
-        yearSlider.addEventListener('input', updateVisualization);
+        yearSlider.addEventListener('input', () => {
+            windowCenterYear = parseInt(yearSlider.value, 10);
+            lastListScrollYear = null;
+            listScrollBehavior = 'auto';
+            updateVisualization();
+        });
+        eventsList.addEventListener('scroll', onEventsListScroll, { passive: true });
+        yearInput.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') {
+                e.preventDefault();
+                applyYearInput();
+            }
+        });
+        yearInput.addEventListener('blur', applyYearInput);
         chinaOnlyToggle.addEventListener('change', () => { drawSpikes(); updateVisualization(); });
         parallelToggle.addEventListener('change', updateVisualization);
 
@@ -1394,7 +1853,7 @@
         });
 
         // Wheel to zoom
-        timelineContainer.addEventListener('wheel', (e) => {
+        timelineInteractive.addEventListener('wheel', (e) => {
             if (!eventsData.length || yearSlider.disabled) return;
             e.preventDefault(); 
             const zoomFactor = 0.20; 
@@ -1403,7 +1862,7 @@
             if (zoomIn && currentRange <= 20) return; 
             if (!zoomIn && minYear === globalMinYear && maxYear === globalMaxYear) return; 
             
-            const rect = timelineContainer.getBoundingClientRect();
+            const rect = timelineInteractive.getBoundingClientRect();
             const mousePct = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width)); 
             const anchorYear = minYear + (currentRange * mousePct);
             
@@ -1419,7 +1878,7 @@
         });
 
         // Drag to pan or click to move timeline
-        timelineContainer.addEventListener('mousedown', (e) => {
+        timelineInteractive.addEventListener('mousedown', (e) => {
             if (!eventsData.length || yearSlider.disabled) return;
             
             const rect = yearSlider.getBoundingClientRect();
@@ -1433,7 +1892,7 @@
                 hasDraggedTimeline = false; 
                 startMouseX = e.clientX;
                 lastMouseX = e.clientX;
-                timelineContainer.style.cursor = 'ew-resize';
+                timelineInteractive.style.cursor = 'ew-resize';
             }
         });
 
@@ -1452,7 +1911,7 @@
                     lastMouseX = clientX;
                     
                     if (hasDraggedTimeline) {
-                        const rect = timelineContainer.getBoundingClientRect();
+                        const rect = timelineInteractive.getBoundingClientRect();
                         const range = maxYear - minYear;
                         const yearsPerPixel = range / rect.width;
                         const shiftYears = deltaX * yearsPerPixel;
@@ -1476,15 +1935,17 @@
         window.addEventListener('mouseup', (e) => {
             if (isDraggingTimeline) {
                 isDraggingTimeline = false;
-                timelineContainer.style.cursor = 'crosshair';
+                timelineInteractive.style.cursor = 'crosshair';
                 if (dragRafId) { cancelAnimationFrame(dragRafId); dragRafId = null; }
                 
                 if (!hasDraggedTimeline) {
-                    const rect = timelineContainer.getBoundingClientRect();
+                    const rect = timelineInteractive.getBoundingClientRect();
                     if (e.clientX >= rect.left && e.clientX <= rect.right) {
                         const clickPct = (e.clientX - rect.left) / rect.width;
                         const clickedYear = minYear + (maxYear - minYear) * clickPct;
                         yearSlider.value = Math.round(clickedYear);
+                        windowCenterYear = parseInt(yearSlider.value, 10);
+                        listScrollBehavior = 'smooth';
                         updateVisualization(); 
                     }
                 }
@@ -1495,18 +1956,20 @@
             isPlaying = !isPlaying;
             if (isPlaying) {
                 iconPlay.classList.add('hidden'); iconPause.classList.remove('hidden');
-                playBtn.classList.replace('bg-blue-600', 'bg-red-500'); playBtn.classList.replace('hover:bg-blue-700', 'hover:bg-red-600');
+                playBtn.classList.add('is-playing');
                 const range = maxYear - minYear;
                 const step = Math.max(1, Math.floor(range / 100));
 
                 playInterval = setInterval(() => {
                     let nextVal = parseInt(yearSlider.value) + step;
                     if (nextVal > maxYear) { nextVal = maxYear; togglePlay(); }
-                    yearSlider.value = nextVal; updateVisualization();
+                    yearSlider.value = nextVal;
+                    windowCenterYear = nextVal;
+                    updateVisualization();
                 }, 200);
             } else {
                 iconPlay.classList.remove('hidden'); iconPause.classList.add('hidden');
-                playBtn.classList.replace('bg-red-500', 'bg-blue-600'); playBtn.classList.replace('hover:bg-red-600', 'hover:bg-blue-700');
+                playBtn.classList.remove('is-playing');
                 clearInterval(playInterval);
             }
         }
