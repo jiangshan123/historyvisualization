@@ -188,7 +188,30 @@
             background: rgba(255, 252, 245, 0.88);
             border-color: var(--border);
         }
-        .timeline-tracks-wrap { height: 84px; left: 0; right: 0; }
+        .timeline-tracks-wrap { height: 84px; left: 0; right: 0; overflow: visible; }
+        .timeline-spikes-above {
+            position: absolute;
+            left: 0;
+            right: 0;
+            top: -12px;
+            height: 12px;
+            z-index: 10;
+            pointer-events: none;
+        }
+        .timeline-spikes-below {
+            position: absolute;
+            left: 0;
+            right: 0;
+            bottom: -12px;
+            height: 12px;
+            z-index: 10;
+            pointer-events: none;
+        }
+        .timeline-event-spike {
+            position: absolute;
+            width: 3px;
+            transform: translateX(-50%);
+        }
         #timelineFooter {
             position: relative;
             overflow: hidden;
@@ -252,10 +275,17 @@
             border-color: #8a7350;
         }
         #timelineFooterContent .timeline-hint {
+            top: -1.35rem;
             color: var(--ink-muted);
             font-size: 0.6875rem;
             font-weight: 700;
             text-shadow: 0 0 8px rgba(245, 239, 227, 0.95);
+            white-space: nowrap;
+        }
+        .timeline-wrap {
+            position: relative;
+            flex: 1;
+            min-width: 0;
         }
         .timeline-track-label {
             color: var(--ink);
@@ -496,14 +526,13 @@
             <!-- Slider -->
             <div id="timelineFooterTimeline" class="flex items-center space-x-4">
                 <span id="minYearLabel" class="footer-year-bound w-16 shrink-0 text-right">Min</span>
-                <div id="timelineContainer" class="relative flex-1 min-w-0 h-28 overflow-hidden" title="Scroll to zoom | Drag to pan timeline">
+                <div class="timeline-wrap">
+                    <div class="timeline-hint absolute left-1/2 -translate-x-1/2 tracking-wider uppercase pointer-events-none z-40">
+                        Scroll to zoom • Click/Drag to pan
+                    </div>
+                    <div id="timelineContainer" class="relative w-full h-28 overflow-hidden" title="Scroll to zoom | Drag to pan timeline">
 
                     <div id="timelineInteractive" class="absolute inset-0 cursor-crosshair">
-                        <!-- Zoom/Pan Hint -->
-                        <div class="timeline-hint absolute top-0 left-1/2 -translate-x-1/2 tracking-wider uppercase pointer-events-none z-40">
-                            Scroll to zoom • Click/Drag to pan
-                        </div>
-
                         <!-- Background Tracks Container -->
                         <div class="timeline-tracks-wrap absolute inset-x-0 flex flex-col justify-between pointer-events-none mt-3">
                             <!-- Top Track (ALWAYS China) -->
@@ -518,8 +547,9 @@
                                 <div id="bottomTrackLabel" class="timeline-track-label absolute left-1 bottom-0 text-xs z-0 px-1.5 rounded-sm mb-0.5">WORLD</div>
                             </div>
 
-                            <!-- Spikes Container (Overlays tracks) -->
-                            <div id="spikesContainer" class="absolute inset-0 z-10"></div>
+                            <!-- Event spikes — above / below tracks, not through them -->
+                            <div id="spikesAboveContainer" class="timeline-spikes-above"></div>
+                            <div id="spikesBelowContainer" class="timeline-spikes-below"></div>
                         </div>
 
                         <!-- Time Window Bracket -->
@@ -531,6 +561,7 @@
 
                         <!-- Cross-track Connecting Dots -->
                         <div id="connectingDotsContainer" class="timeline-tracks-wrap absolute mt-3 z-[30] pointer-events-none"></div>
+                    </div>
                     </div>
                 </div>
                 <span id="maxYearLabel" class="footer-year-bound w-16 shrink-0 text-left">Max</span>
@@ -695,7 +726,8 @@
         const eventCount = document.getElementById('eventCount');
         
         const loadingOverlay = document.getElementById('loadingOverlay');
-        const spikesContainer = document.getElementById('spikesContainer');
+        const spikesAboveContainer = document.getElementById('spikesAboveContainer');
+        const spikesBelowContainer = document.getElementById('spikesBelowContainer');
         const connectingDotsContainer = document.getElementById('connectingDotsContainer');
         
         const chinaOnlyToggle = document.getElementById('chinaOnlyToggle');
@@ -1480,12 +1512,14 @@
 
         // Draw spikes and cross-track connecting dots
         function drawSpikes() {
-            spikesContainer.innerHTML = '';
+            spikesAboveContainer.innerHTML = '';
+            spikesBelowContainer.innerHTML = '';
             connectingDotsContainer.innerHTML = '';
             if (maxYear === minYear) return;
 
             const selectedCat = selectedCategory;
-            const spikeFrag = document.createDocumentFragment();
+            const aboveFrag = document.createDocumentFragment();
+            const belowFrag = document.createDocumentFragment();
             const dotFrag = document.createDocumentFragment();
 
             eventsData.forEach(ev => {
@@ -1513,19 +1547,21 @@
                 const percent = ((ev.numYear - minYear) / (maxYear - minYear)) * 100;
                 const spike = document.createElement('div');
                 spike.style.left = `${percent}%`;
+                spike.className = 'timeline-event-spike';
 
                 if (isChina) {
-                    spike.className = 'absolute w-[3px] rounded-t-sm z-10';
+                    spike.classList.add('rounded-t-sm');
                     spike.style.background = 'var(--china)';
-                    spike.style.top = '-9px';
-                    spike.style.height = '18px';
+                    spike.style.top = '0';
+                    spike.style.height = '100%';
+                    aboveFrag.appendChild(spike);
                 } else {
-                    spike.className = 'absolute w-[3px] rounded-b-sm z-10';
+                    spike.classList.add('rounded-b-sm');
                     spike.style.background = 'var(--world)';
-                    spike.style.bottom = '-9px';
-                    spike.style.height = '18px';
+                    spike.style.top = '0';
+                    spike.style.height = '100%';
+                    belowFrag.appendChild(spike);
                 }
-                spikeFrag.appendChild(spike);
 
                 // Add a connecting dot when event spans BOTH the top (China) and bottom tracks
                 if (isChina && isBottomTrack) {
@@ -1556,7 +1592,8 @@
                 }
             });
 
-            spikesContainer.appendChild(spikeFrag);
+            spikesAboveContainer.appendChild(aboveFrag);
+            spikesBelowContainer.appendChild(belowFrag);
             connectingDotsContainer.appendChild(dotFrag);
         }
 
